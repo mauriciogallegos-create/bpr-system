@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Diagrama ER - BPR System</title>
+    <style>
+        body { margin: 0; background: #f5f5f5; font-family: Arial; text-align: center; }
+        h1 { background: #1a237e; color: #fff; margin: 0; padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 10px; }
+    </style>
+</head>
+<body>
+    <h1>Diagrama Entidad-Relación — BPR System</h1>
+    <div class="container">
+        <pre class="mermaid" style="background:#fff;padding:20px;border-radius:8px;text-align:left;overflow:auto;min-height:600px;">
+erDiagram
+
+    %% ========== ORGANIZACIÓN ==========
+    departments {
+        int id PK
+        int parent_id FK
+        int manager_id FK
+        varchar name
+        varchar code UK
+        text description
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    positions {
+        int id PK
+        varchar name
+        varchar code UK
+        text description
+        decimal salary_min
+        decimal salary_max
+        int department_id FK
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    branches {
+        int id PK
+        varchar name
+        varchar code UK
+        text description
+        varchar address
+        varchar phone
+        varchar email
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ========== EMPLEADOS ==========
+    employees {
+        int id PK
+        varchar code UK
+        int user_id FK
+        varchar first_name
+        varchar last_name
+        varchar email UK
+        varchar personal_email
+        varchar phone
+        varchar mobile
+        date hire_date
+        int position_id FK
+        int branch_id FK
+        int department_id FK
+        decimal salary
+        enum status "active|inactive|suspended|terminated"
+        varchar photo
+        enum gender
+        date birth_date
+        varchar id_number UK
+        varchar id_type
+        varchar nationality
+        varchar address
+        varchar emergency_contact_name
+        varchar emergency_contact_phone
+        varchar blood_type
+        int vacation_days_available
+        timestamp created_at
+        timestamp updated_at
+        soft_deletes deleted_at
+    }
+
+    %% ========== USUARIOS Y SEGURIDAD ==========
+    users {
+        int id PK
+        varchar username UK
+        varchar email UK
+        varchar password
+        boolean is_active
+        timestamp email_verified_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    roles {
+        int id PK
+        varchar name
+        varchar guard_name
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    permissions {
+        int id PK
+        varchar name
+        varchar guard_name
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    model_has_roles {
+        int role_id FK
+        varchar model_type
+        int model_id
+    }
+
+    model_has_permissions {
+        int permission_id FK
+        varchar model_type
+        int model_id
+    }
+
+    role_has_permissions {
+        int permission_id FK
+        int role_id FK
+    }
+
+    %% ========== ASISTENCIA ==========
+    shifts {
+        int id PK
+        varchar name
+        time start_time
+        time end_time
+        int tolerance_minutes
+        int early_leave_minutes
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    schedules {
+        int id PK
+        int employee_id FK
+        int shift_id FK
+        date effective_date
+        date end_date
+        json work_days
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    attendances {
+        int id PK
+        int employee_id FK
+        int schedule_id FK
+        date date
+        time check_in
+        time check_out
+        enum status "present|absent|late|half_day|overtime|holiday|permit"
+        int late_minutes
+        int overtime_minutes
+        text remarks
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ========== PERMISOS Y VACACIONES ==========
+    leave_types {
+        int id PK
+        varchar name
+        varchar code UK
+        text description
+        int max_days_per_year
+        boolean is_paid
+        boolean requires_attachment
+        boolean requires_approval
+        varchar color
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    leaves {
+        int id PK
+        varchar code UK
+        int employee_id FK
+        int leave_type_id FK
+        date start_date
+        date end_date
+        int days_count
+        text reason
+        varchar attachment
+        enum status "pending|approved|rejected|cancelled"
+        int approved_by FK
+        timestamp approved_at
+        text rejection_reason
+        timestamp rejected_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    vacations {
+        int id PK
+        varchar code UK
+        int employee_id FK
+        date start_date
+        date end_date
+        int days_count
+        enum status "pending|approved|rejected|cancelled|taken"
+        int approved_by FK
+        timestamp approved_at
+        text rejection_reason
+        timestamp rejected_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ========== CAPACITACIONES ==========
+    trainings {
+        int id PK
+        varchar title
+        varchar code UK
+        text description
+        enum type "internal|external|online|workshop|seminar"
+        enum status "planned|in_progress|completed|cancelled"
+        int duration_hours
+        int max_participants
+        decimal cost
+        date start_date
+        date end_date
+        varchar location
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    employee_training {
+        int employee_id FK
+        int training_id FK
+        enum status "enrolled|in_progress|completed|failed|dropped"
+        decimal score
+        date completed_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ========== EVALUACIONES ==========
+    evaluation_criteria {
+        int id PK
+        varchar code UK
+        varchar name
+        text description
+        decimal max_score
+        decimal weight
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    evaluations {
+        int id PK
+        varchar code UK
+        int employee_id FK
+        int evaluator_id FK
+        date evaluation_date
+        enum period "monthly|quarterly|semiannual|annual"
+        decimal overall_score
+        enum rating "excellent|good|average|below_average|poor"
+        text strengths
+        text areas_for_improvement
+        text goals
+        text notes
+        enum status "draft|submitted|acknowledged|completed"
+        timestamp created_at
+        timestamp updated_at
+        soft_deletes deleted_at
+    }
+
+    evaluation_details {
+        int id PK
+        int evaluation_id FK
+        int criteria_id FK
+        decimal score
+        text comments
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ========== HISTORIAL ==========
+    employment_history {
+        int id PK
+        int employee_id FK
+        int position_id FK
+        int department_id FK
+        int branch_id FK
+        enum action_type "hire|promotion|transfer|demotion|salary_change|termination|resignation|retirement|suspension|rehire|other"
+        date effective_date
+        json previous_data
+        json new_data
+        text reason
+        int created_by FK
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    salary_history {
+        int id PK
+        int employee_id FK
+        decimal previous_salary
+        decimal new_salary
+        decimal percentage_change
+        enum change_type "increase|decrease|adjustment|promotion|demotion"
+        text reason
+        date effective_date
+        int approved_by FK
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ========== DOCUMENTOS ==========
+    document_types {
+        int id PK
+        varchar code UK
+        varchar name
+        text description
+        boolean requires_expiry
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    documents {
+        int id PK
+        int employee_id FK
+        int document_type_id FK
+        varchar name
+        varchar file_path
+        varchar file_name
+        int file_size
+        date issued_date
+        date expiry_date
+        varchar issued_by
+        text remarks
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ========== AUDITORIA ==========
+    audit_logs {
+        int id PK
+        int user_id FK
+        varchar event
+        varchar action
+        varchar model_type
+        int model_id
+        text old_values
+        text new_values
+        varchar ip_address
+        text user_agent
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ========== CONFIGURACION ==========
+    settings {
+        int id PK
+        varchar key UK
+        text value
+        varchar group_name
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    notifications {
+        int id PK
+        varchar type
+        varchar notifiable_type
+        int notifiable_id
+        text data
+        timestamp read_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% ========== RELACIONES ==========
+
+    %% Organización
+    departments ||--o{ departments : "parent_id (jerarquía)"
+    departments ||--o{ positions : "department_id"
+    departments ||--o{ employees : "department_id (opcional)"
+
+    branches ||--o{ employees : "branch_id"
+
+    %% Empleados
+    employees ||--o{ attendances : "employee_id"
+    employees ||--o{ leaves : "employee_id"
+    employees ||--o{ vacations : "employee_id"
+    employees ||--o{ employment_history : "employee_id"
+    employees ||--o{ salary_history : "employee_id"
+    employees ||--o{ documents : "employee_id"
+    employees ||--o{ schedules : "employee_id"
+    employees |o--|| users : "user_id (opcional)"
+    employees ||--o{ employee_training : "employee_id"
+    employees ||--o{ evaluations : "employee_id"
+
+    %% Posiciones
+    positions ||--o{ employees : "position_id"
+
+    %% Turnos y horarios
+    shifts ||--o{ schedules : "shift_id"
+    schedules ||--o{ attendances : "schedule_id"
+
+    %% Capacitaciones
+    trainings ||--o{ employee_training : "training_id"
+
+    %% Evaluaciones
+    evaluation_criteria ||--o{ evaluation_details : "criteria_id"
+    evaluations ||--o{ evaluation_details : "evaluation_id"
+    users ||--o{ evaluations : "evaluator_id"
+
+    %% Permisos y vacaciones
+    leave_types ||--o{ leaves : "leave_type_id"
+
+    %% Aprobaciones
+    users ||--o{ leaves : "approved_by"
+    users ||--o{ vacations : "approved_by"
+
+    %% Auditoría
+    users ||--o{ audit_logs : "user_id"
+
+    %% Seguridad
+    users ||--o{ model_has_roles : "model_id"
+    users ||--o{ model_has_permissions : "model_id"
+    roles ||--o{ model_has_roles : "role_id"
+    roles ||--o{ role_has_permissions : "role_id"
+    permissions ||--o{ model_has_permissions : "permission_id"
+    permissions ||--o{ role_has_permissions : "permission_id"
+
+    %% Historial
+    users ||--o{ employment_history : "created_by"
+    users ||--o{ salary_history : "approved_by"
+
+    %% Jefe de departamento
+    employees ||--o{ departments : "manager_id"
+        </pre>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({startOnLoad:true,theme:'base',themeVariables:{fontSize:'12px',primaryColor:'#e3f2fd',primaryBorderColor:'#1565c0',lineColor:'#555',secondaryColor:'#fff9c4',tertiaryColor:'#f3e5f5'}});</script>
+</body>
+</html>
